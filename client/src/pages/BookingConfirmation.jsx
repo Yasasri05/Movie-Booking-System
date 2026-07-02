@@ -1,12 +1,28 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Container, Paper, Typography, Box, Button, Chip, Divider, CircularProgress} from '@mui/material';
-import { CheckCircle, Movie, CalendarToday, AccessTime, EventSeat, Receipt} from '@mui/icons-material';
+import {
+  Container,
+  Paper,
+  Typography,
+  Box,
+  Button,
+  Chip,
+  Divider,
+  CircularProgress
+} from '@mui/material';
+import {
+  CheckCircle,
+  Movie,
+  CalendarToday,
+  EventSeat,
+  Receipt
+} from '@mui/icons-material';
 import api from '../config/axios';
 
 const BookingConfirmation = () => {
   const { bookingId } = useParams();
   const navigate = useNavigate();
+
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -25,9 +41,36 @@ const BookingConfirmation = () => {
     }
   };
 
+  // ✅ Convert seats safely to an array
+  const getSeats = () => {
+    if (!booking?.seats) return [];
+
+    if (Array.isArray(booking.seats)) {
+      return booking.seats;
+    }
+
+    if (typeof booking.seats === 'string') {
+      try {
+        return JSON.parse(booking.seats);
+      } catch (e) {
+        console.error('Invalid seats JSON', e);
+        return [];
+      }
+    }
+
+    return [];
+  };
+
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: '80vh'
+        }}
+      >
         <CircularProgress />
       </Box>
     );
@@ -37,7 +80,8 @@ const BookingConfirmation = () => {
     return (
       <Container maxWidth="sm" sx={{ py: 8, textAlign: 'center' }}>
         <Typography variant="h6">Booking not found</Typography>
-        <Button onClick={() => navigate('/')} sx={{ mt: 2 }}>
+
+        <Button sx={{ mt: 2 }} onClick={() => navigate('/')}>
           Go Home
         </Button>
       </Container>
@@ -46,104 +90,126 @@ const BookingConfirmation = () => {
 
   return (
     <Container maxWidth="sm" sx={{ py: 6 }}>
-      <Paper elevation={0} sx={{ p: 4, textAlign: 'center' }}>
-        <CheckCircle sx={{ fontSize: 80, color: 'success.main', mb: 2 }} />
-        
-        <Typography variant="h4" fontWeight={700} gutterBottom>
-          Booking Confirmed!
-        </Typography>
-        
-        <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-          Your tickets have been successfully booked
-        </Typography>
+      <Paper elevation={3} sx={{ p: 4 }}>
 
-        <Chip 
-          icon={<Receipt />}
-          label={`Booking #${booking.bookingNumber}`}
-          sx={{ mb: 4, fontWeight: 600, fontSize: '0.9rem', py: 2.5, px: 1 }}
-        />
+        <Box textAlign="center">
+          <CheckCircle
+            color="success"
+            sx={{ fontSize: 80, mb: 2 }}
+          />
 
-        <Divider sx={{ my: 3 }} />
+          <Typography variant="h4" fontWeight="bold">
+            Booking Confirmed!
+          </Typography>
 
-        <Box sx={{ textAlign: 'left', mb: 3 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-            <Movie sx={{ mr: 2, color: 'text.secondary' }} />
-            <Box>
-              <Typography variant="caption" color="text.secondary">
-                Movie
-              </Typography>
-              <Typography variant="body1" fontWeight={600}>
-                {booking.Show.Movie.title}
-              </Typography>
-            </Box>
-          </Box>
+          <Typography color="text.secondary" sx={{ mb: 3 }}>
+            Your tickets have been booked successfully.
+          </Typography>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-            <CalendarToday sx={{ mr: 2, color: 'text.secondary' }} />
-            <Box>
-              <Typography variant="caption" color="text.secondary">
-                Date & Time
-              </Typography>
-              <Typography variant="body1" fontWeight={600}>
-                {new Date(booking.Show.showDate).toDateString()} • {booking.Show.showTime.slice(0, 5)}
-              </Typography>
-            </Box>
-          </Box>
-
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-            <EventSeat sx={{ mr: 2, color: 'text.secondary' }} />
-            <Box>
-              <Typography variant="caption" color="text.secondary">
-                Seats
-              </Typography>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
-                {booking.seats.map((seat, idx) => (
-                  <Chip
-                    key={idx}
-                    label={`${String.fromCharCode(65 + seat.row)}${seat.column + 1}`}
-                    size="small"
-                    color="success"
-                  />
-                ))}
-              </Box>
-            </Box>
-          </Box>
-
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-            <Box sx={{ mr: 2, width: 24 }} />
-            <Box>
-              <Typography variant="caption" color="text.secondary">
-                Cinema
-              </Typography>
-              <Typography variant="body1" fontWeight={600}>
-                {booking.Show.Cinema.name}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {booking.Show.Screen.name}
-              </Typography>
-            </Box>
-          </Box>
+          <Chip
+            icon={<Receipt />}
+            label={`Booking #${booking.bookingNumber || booking.id}`}
+            color="success"
+          />
         </Box>
 
         <Divider sx={{ my: 3 }} />
 
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
-          <Typography variant="h6" fontWeight={600}>
-            Total Amount Paid
+        <Box>
+
+          <Typography variant="subtitle2">Movie</Typography>
+
+          <Box display="flex" alignItems="center" mb={2}>
+            <Movie sx={{ mr: 1 }} />
+            <Typography>
+              {booking.Show?.Movie?.title || 'N/A'}
+            </Typography>
+          </Box>
+
+          <Typography variant="subtitle2">Date & Time</Typography>
+
+          <Box display="flex" alignItems="center" mb={2}>
+            <CalendarToday sx={{ mr: 1 }} />
+            <Typography>
+              {booking.Show
+                ? `${new Date(
+                    booking.Show.showDate
+                  ).toDateString()} • ${booking.Show.showTime?.slice(0, 5)}`
+                : 'N/A'}
+            </Typography>
+          </Box>
+
+          <Typography variant="subtitle2">Seats</Typography>
+
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            gap={1}
+            mb={3}
+            mt={1}
+          >
+            {getSeats().map((seat, index) => (
+              <Chip
+                key={index}
+                icon={<EventSeat />}
+                label={`${seat.row}${seat.column}`}
+                color="primary"
+              />
+            ))}
+          </Box>
+
+          <Typography variant="subtitle2">
+            Cinema
           </Typography>
-          <Typography variant="h6" fontWeight={700} color="primary.main">
+
+          <Typography>
+            {booking.Show?.Cinema?.name || 'N/A'}
+          </Typography>
+
+          <Typography color="text.secondary">
+            {booking.Show?.Screen?.name || ''}
+          </Typography>
+
+        </Box>
+
+        <Divider sx={{ my: 3 }} />
+
+        <Box
+          display="flex"
+          justifyContent="space-between"
+          mb={3}
+        >
+          <Typography variant="h6">
+            Total Amount
+          </Typography>
+
+          <Typography
+            variant="h6"
+            color="primary"
+            fontWeight="bold"
+          >
             ₹{booking.totalAmount}
           </Typography>
         </Box>
 
-        <Box sx={{ display: 'flex', gap: 2, mt: 4 }}>
-          <Button fullWidth variant="outlined" onClick={() => navigate('/bookings')}>
-            View All Bookings
+        <Box display="flex" gap={2}>
+          <Button
+            fullWidth
+            variant="outlined"
+            onClick={() => navigate('/bookings')}
+          >
+            View Bookings
           </Button>
-          <Button fullWidth variant="contained" onClick={() => navigate('/')}>
+
+          <Button
+            fullWidth
+            variant="contained"
+            onClick={() => navigate('/')}
+          >
             Book More
           </Button>
         </Box>
+
       </Paper>
     </Container>
   );

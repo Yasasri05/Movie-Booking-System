@@ -39,17 +39,35 @@ export const createBooking = async (req, res) => {
     }
 
     const existingBookings = await Booking.findAll({
-      where: {
-        showId,
-        status: 'confirmed'
-      },
-      attributes: ['seats'],
-      transaction
-    });
+  where: {
+    showId,
+    status: 'confirmed'
+  },
+  attributes: ['seats'],
+  transaction
+});
 
-    const bookedSeats = existingBookings.flatMap(booking =>
-      booking.seats.map(seat => `${seat.row}-${seat.column}`)
-    );
+console.log("Existing Seats:", existingBookings.map(b => b.seats));
+
+const bookedSeats = existingBookings.flatMap(booking => {
+  let bookingSeats = booking.seats;
+
+  // If seats are stored as JSON string
+  if (typeof bookingSeats === "string") {
+    try {
+      bookingSeats = JSON.parse(bookingSeats);
+    } catch (err) {
+      bookingSeats = [];
+    }
+  }
+
+  // Make sure it is an array
+  if (!Array.isArray(bookingSeats)) {
+    return [];
+  }
+
+  return bookingSeats.map(seat => `${seat.row}-${seat.column}`);
+});
 
     const requestedSeats = seats.map(seat => `${seat.row}-${seat.column}`);
     const conflicts = requestedSeats.filter(seat => bookedSeats.includes(seat));
